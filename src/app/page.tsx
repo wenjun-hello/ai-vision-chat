@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import CameraPanel from "@/components/CameraPanel";
 import VoiceInput from "@/components/VoiceInput";
 import ChatPanel from "@/components/ChatPanel";
@@ -27,14 +27,21 @@ export default function Home() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [mode, setMode] = useState<AIMode>("mock");
   const [apiError, setApiError] = useState<string | null>(null);
-  // Last API response metadata for display
   const [lastApiMeta, setLastApiMeta] = useState<{
     provider?: string;
     model?: string;
     visionUsed?: boolean;
   }>({});
+  const [mounted, setMounted] = useState(false);
 
-  const ttsSupported = isSpeechSynthesisSupported();
+  // Detect client-side mount to avoid hydration mismatch.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
+
+  // Use mounted to defer browser-API-dependent values until after hydration
+  const ttsSupported = mounted ? isSpeechSynthesisSupported() : false;
 
   // Camera controls
   const handleCameraOn = useCallback(async () => {
@@ -213,11 +220,13 @@ export default function Home() {
               >
                 {isGenerating ? "生成中..." : "发送问题"}
               </button>
-              {!ttsSupported && (
-                <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded self-center">
-                  浏览器不支持语音播报
-                </span>
-              )}
+              <span
+                className={`text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded self-center ${
+                  mounted && !ttsSupported ? "" : "hidden"
+                }`}
+              >
+                浏览器不支持语音播报
+              </span>
             </div>
             <span className="text-xs text-gray-400">
               成本控制：仅保留最近 {COST_CONFIG.maxContextRounds} 轮对话 | 截图压缩至 {COST_CONFIG.screenshotMaxWidth}px

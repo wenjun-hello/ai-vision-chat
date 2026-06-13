@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import type { ChatMessage } from "@/types/chat";
 
 interface Props {
@@ -50,25 +50,42 @@ export default function ChatPanel({
   ttsSupported,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  // Detect client-side mount to avoid hydration mismatch.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // ttsSupported from props may differ between SSR and client.
+  // Always render both buttons so DOM structure never changes.
+  const speakDisabled = !mounted || !ttsSupported || messages.length === 0;
+  const speakTitle = !mounted
+    ? "正在检测语音播报能力..."
+    : !ttsSupported
+      ? "当前浏览器不支持语音播报"
+      : messages.length === 0
+        ? "暂无可朗读内容"
+        : "朗读上一条回答";
 
   return (
     <div className="flex flex-col gap-3 h-full">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-800">对话记录</h2>
         <div className="flex items-center gap-2">
-          {ttsSupported && (
-            <button
-              onClick={onSpeakLast}
-              disabled={messages.length === 0}
-              className="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              朗读上一条
-            </button>
-          )}
+          <button
+            onClick={onSpeakLast}
+            disabled={speakDisabled}
+            title={speakTitle}
+            className="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            朗读上一条
+          </button>
           <button
             onClick={onClear}
             disabled={messages.length === 0}

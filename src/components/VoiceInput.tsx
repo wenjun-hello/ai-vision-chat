@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   isSpeechRecognitionSupported,
   createSpeechRecognition,
@@ -24,6 +24,14 @@ export default function VoiceInput({
   disabled,
 }: Props) {
   const [recognition, setRecognition] = useState<SpeechRecognition | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  // Detect client-side mount to avoid hydration mismatch.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
+
   const speechSupported = isSpeechRecognitionSupported();
 
   const startListening = () => {
@@ -73,34 +81,45 @@ export default function VoiceInput({
               onSend();
             }
           }}
-          placeholder={
-            speechSupported
-              ? "说说你想问什么，或直接输入..."
-              : "输入你想问的问题..."
-          }
+          placeholder="说说你想问什么，或直接输入..."
           className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           disabled={disabled}
         />
 
-        {speechSupported ? (
-          <button
-            onClick={isListening ? stopListening : startListening}
-            disabled={disabled}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1 ${
-              isListening
-                ? "bg-red-500 text-white hover:bg-red-600"
-                : "bg-blue-500 text-white hover:bg-blue-600"
-            } disabled:opacity-40 disabled:cursor-not-allowed`}
-          >
-            <span className="text-lg">{isListening ? "⏹" : "🎤"}</span>
-            <span className="hidden sm:inline">
-              {isListening ? "停止识别" : "开始说话"}
-            </span>
-          </button>
+        {/* Mounted: show the real UI. Unmounted (SSR): show a disabled placeholder button */}
+        {mounted ? (
+          <>
+            <button
+              onClick={isListening ? stopListening : startListening}
+              disabled={!speechSupported || disabled}
+              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1 ${
+                isListening
+                  ? "bg-red-500 text-white hover:bg-red-600"
+                  : "bg-blue-500 text-white hover:bg-blue-600"
+              } disabled:opacity-40 disabled:cursor-not-allowed ${
+                speechSupported ? "" : "hidden"
+              }`}
+            >
+              <span className="text-lg">{isListening ? "⏹" : "🎤"}</span>
+              <span className="hidden sm:inline">
+                {isListening ? "停止识别" : "开始说话"}
+              </span>
+            </button>
+
+            {!speechSupported && (
+              <div className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg max-w-[140px]">
+                浏览器不支持语音识别，请手动输入
+              </div>
+            )}
+          </>
         ) : (
-          <div className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg max-w-[140px]">
-            浏览器不支持语音识别，请手动输入
-          </div>
+          <button
+            disabled
+            className="px-3 py-2 rounded-lg text-sm font-medium bg-gray-300 text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <span className="text-lg">🎤</span>
+            <span className="hidden sm:inline">开始说话</span>
+          </button>
         )}
       </div>
 
@@ -110,7 +129,7 @@ export default function VoiceInput({
             isListening ? "bg-red-500 animate-pulse" : "bg-gray-300"
           }`}
         />
-        麦克风：{isListening ? "识别中..." : speechSupported ? "待机" : "不支持"}
+        麦克风：{isListening ? "识别中..." : !mounted ? "检测中..." : speechSupported ? "待机" : "不支持"}
       </div>
     </div>
   );

@@ -17,7 +17,10 @@ npm install        # 首次运行前安装依赖
 npm run dev        # 启动开发服务器
 ```
 
-打开浏览器访问 `http://localhost:3000`（端口被占用时自动切换，注意看终端输出）。
+打开浏览器访问 `[https://ai-vision-chat-gamma.vercel.app/]`
+
+##网盘演示链接
+链接：https://pan.quark.cn/s/d795bfc66d4c
 
 ---
 
